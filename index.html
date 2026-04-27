@@ -3,1391 +3,481 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Advanced Audio Amplifier — Circuit Simulator</title>
+<title>DIODE in Action - Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
-
   :root {
-    --bg: #ffffff;
-    --panel: #f8fafc;
-    --panel2: #f1f5f9;
+    --bg-app: #f4f7f9;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
     --border: #e2e8f0;
-    --accent: #0ea5e9;
-    --accent2: #ea580c;
-    --green: #16a34a;
-    --yellow: #ca8a04;
+    --blue: #3b82f6;
+    --orange: #f97316;
+    --green: #10b981;
     --red: #ef4444;
-    --wire: #0ea5e9;
-    --wire-active: #16a34a;
-    --text: #0f172a;
-    --dim: #64748b;
-    --glow: 0 4px 12px rgba(14,165,233,0.15);
-    --glow-g: 0 4px 12px rgba(22,163,74,0.15);
+    --font-ui: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg-app); color: var(--text-main); font-family: var(--font-ui); min-height: 100vh; padding: 40px 20px; }
+
+  /* Header */
+  .app-header { text-align: center; margin-bottom: 40px; }
+  .pill-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #eff6ff; color: var(--blue);
+    padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; border: 1px solid #bfdbfe;
+    margin-bottom: 16px;
+  }
+  .app-title { font-size: 48px; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 12px; }
+  .app-title .highlight-blue { color: var(--blue); }
+  .app-title .highlight-orange { color: var(--orange); }
+  .app-subtitle { color: var(--text-muted); font-size: 14px; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+
+  /* Layout */
+  .container { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+  @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card-bg); border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.06);
+    padding: 24px; display: flex; flex-direction: column;
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+  }
+  .card-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { color: var(--blue); width: 20px; height: 20px; }
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Rajdhani', sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* scanlines removed per user request for a cleaner background */
-
-  header {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
-    display: flex; align-items: center; gap: 16px;
-  }
-  .logo {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 18px;
-    color: var(--accent);
-    text-shadow: var(--glow);
-    letter-spacing: 2px;
-  }
-  .logo span { color: var(--accent2); }
-  .subtitle {
-    font-size: 12px; color: var(--dim);
-    letter-spacing: 3px; text-transform: uppercase;
-  }
   .status-pill {
-    margin-left: auto;
-    background: rgba(57,255,20,0.12);
-    border: 1px solid var(--green);
-    color: var(--green);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px;
-    padding: 4px 12px; border-radius: 20px;
-    text-shadow: var(--glow-g);
-    animation: blink 2s infinite;
+    font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: #f8fafc; color: var(--text-muted); text-transform: uppercase;
   }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .status-pill.active { border-color: #a7f3d0; background: #ecfdf5; color: var(--green); }
+  .status-pill.cutoff { border-color: #fecaca; background: #fef2f2; color: var(--red); }
 
-  .layout {
-    display: grid;
-    grid-template-columns: 260px 1fr 240px;
-    gap: 0;
-    height: calc(100vh - 55px);
+  /* Circuit Area */
+  .circuit-wrapper {
+    flex: 1; border: 1px solid var(--border); border-radius: 12px;
+    background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+    background-size: 24px 24px; background-position: -12px -12px;
+    background-color: #fafafa;
+    position: relative; min-height: 500px; overflow: hidden;
   }
+  canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-  /* LEFT PANEL */
-  .left-panel {
-    background: var(--panel);
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    padding: 16px;
-  }
-  .section-label {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 10px;
-    color: var(--dim);
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--border);
-  }
+  /* Controls */
+  .control-group { margin-bottom: 24px; }
+  .control-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text-main); }
+  .control-val { color: var(--orange); font-weight: 700; }
 
-  .control-row {
-    display: flex; align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .ctrl-label {
-    font-size: 13px; color: var(--text);
-    font-weight: 600; letter-spacing: 1px;
-  }
-  .ctrl-value {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 12px; color: var(--accent);
-    min-width: 55px; text-align: right;
-  }
-
+  /* Slider */
   input[type=range] {
-    width: 100%;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 3px;
-    background: var(--border);
-    border-radius: 2px;
-    margin-bottom: 14px;
-    outline: none;
-    cursor: pointer;
+    -webkit-appearance: none; width: 100%; background: transparent; margin-bottom: 8px;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    width: 100%; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--blue) 0%, var(--orange) 100%);
   }
   input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 14px; height: 14px;
-    background: var(--accent);
-    border-radius: 50%;
-    box-shadow: 0 0 8px var(--accent);
-    cursor: pointer;
+    -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%;
+    background: white; border: 3px solid var(--blue); margin-top: -7px;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
   }
+  
+  .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 500; }
 
-  .toggle-row {
-    display: flex; gap: 8px; margin-bottom: 14px;
+  /* Button Groups */
+  .btn-group { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; background: #f8fafc; border: 1px solid var(--border); color: var(--text-muted);
+    padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; text-align: center;
   }
-  .toggle-btn {
-    flex: 1;
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    color: var(--dim);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px;
-    padding: 7px 4px;
-    border-radius: 4px;
-    cursor: pointer;
-    text-align: center;
-    transition: all 0.2s;
-    letter-spacing: 1px;
-  }
-  .toggle-btn.active {
-    background: rgba(0,229,255,0.12);
-    border-color: var(--accent);
-    color: var(--accent);
-    text-shadow: var(--glow);
-  }
-  .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: white; border-color: var(--orange); color: var(--orange); box-shadow: 0 2px 8px rgba(249,115,22,0.15); }
+  .btn:hover:not(.active) { background: #f1f5f9; }
 
-  .metric-grid {
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: 8px; margin-top: 16px;
+  /* Measurements */
+  .meas-header { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .measurements-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .meas-box {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    background: #f8fafc;
   }
-  .metric-card {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px 10px 8px;
-  }
-  .metric-card .m-label {
-    font-size: 10px; color: var(--dim);
-    letter-spacing: 2px; text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-  .metric-card .m-val {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 18px; font-weight: 700;
-    color: var(--accent);
-    text-shadow: var(--glow);
-  }
-  .metric-card .m-unit {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 10px; color: var(--dim);
-  }
+  .meas-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .meas-val { font-size: 22px; font-weight: 700; font-family: var(--font-mono); color: var(--text-main); }
+  .meas-unit { font-size: 12px; color: var(--text-muted); margin-left: 2px; font-weight: 600; }
 
-  /* CENTER - CIRCUIT */
-  .center {
-    display: flex; flex-direction: column;
-    background: var(--bg);
-  }
-  .circuit-toolbar {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 8px 16px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .tb-btn {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px;
-    padding: 6px 14px; border-radius: 4px;
-    cursor: pointer; letter-spacing: 1px;
-    transition: all 0.2s;
-  }
-  .tb-btn:hover, .tb-btn.active {
-    border-color: var(--accent); color: var(--accent);
-    background: rgba(0,229,255,0.08);
-  }
-  .tb-btn.run {
-    border-color: var(--green); color: var(--green);
-    background: rgba(57,255,20,0.08);
-    text-shadow: var(--glow-g);
-  }
-  .tb-btn.run:hover {
-    background: rgba(57,255,20,0.18);
-  }
-  .tb-sep { width: 1px; height: 24px; background: var(--border); }
+  /* iOS Switch */
+  .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
+  .switch-info { font-size: 14px; font-weight: 600; color: var(--text-main); }
+  .switch-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--red); transition: .3s; border-radius: 26px; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  input:checked + .slider { background-color: var(--blue); }
+  input:checked + .slider:before { transform: translateX(20px); }
 
-  .circuit-area {
-    flex: 1; position: relative; overflow: hidden;
-  }
-
-  #circuit-canvas {
-    display: block;
-  }
-
-  /* RIGHT PANEL - oscilloscope */
-  .right-panel {
-    background: var(--panel);
-    border-left: 1px solid var(--border);
-    display: flex; flex-direction: column;
-    overflow-y: auto;
-  }
-
-  .scope-header {
-    padding: 12px 14px 8px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  #scope-canvas {
-    background: #050a05;
-    display: block;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .scope-controls {
-    padding: 12px;
-  }
-  .scope-row {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 10px;
-  }
-  .scope-label {
-    font-size: 12px; color: var(--dim); letter-spacing: 1px;
-  }
-  .scope-val {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 12px; color: var(--green);
-    text-shadow: var(--glow-g);
-  }
-
-  .freq-display {
-    background: #050a05;
-    border: 1px solid #1a2a1a;
-    border-radius: 4px;
-    padding: 10px;
-    margin-bottom: 10px;
-    font-family: 'Share Tech Mono', monospace;
-  }
-  .freq-label { font-size: 10px; color: #3a5a3a; letter-spacing: 2px; margin-bottom: 4px; }
-  .freq-val { font-size: 20px; color: var(--green); text-shadow: var(--glow-g); }
-
-  .info-box {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 12px;
-    margin: 12px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--dim);
-  }
-  .info-box b { color: var(--text); }
-
-  /* Tooltip */
-  .tooltip {
-    position: absolute;
-    background: rgba(10,12,15,0.95);
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px;
-    color: var(--accent);
-    pointer-events: none;
-    display: none;
-    z-index: 100;
-    white-space: nowrap;
-    text-shadow: var(--glow);
-  }
-
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: var(--panel); }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-
-  .version { color: var(--dim); font-size: 13px; }
-  .mt-8 { margin-top: 8px; }
-  .mt-4 { margin-top: 4px; }
-  .mb-0 { margin-bottom: 0; }
-  .hover-hint { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--dim); }
-  .scope-val-ch2 { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent2); text-shadow: 0 0 8px var(--accent2); }
-  .info-subtext { color: #3a5a6a; }
-
-  /* Mobile Responsive Adjustments */
-  @media (max-width: 900px) {
-    header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-      height: auto;
-      padding: 12px 20px;
-    }
-    .status-pill {
-      margin-left: 0;
-    }
-    .layout {
-      display: flex;
-      flex-direction: column;
-      height: auto;
-    }
-    .center {
-      order: 1;
-      height: 60vh;
-      min-height: 400px;
-      border-bottom: 1px solid var(--border);
-    }
-    .left-panel {
-      order: 2;
-      border-right: none;
-      border-bottom: 1px solid var(--border);
-      height: auto;
-      overflow-y: visible;
-    }
-    .right-panel {
-      order: 3;
-      border-left: none;
-      height: auto;
-      overflow-y: visible;
-    }
-    .circuit-toolbar {
-      flex-wrap: wrap;
-    }
-  }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <div class="logo">AMP<span>SIM</span> <span class="version">v2.4</span></div>
-    <div class="subtitle">Advanced Audio Amplifier · BJT Class-AB</div>
+<div class="app-header">
+  <div class="pill-badge">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    SMART PROTECTION LAB
   </div>
-  <div class="status-pill">● SIMULATION ACTIVE</div>
-</header>
+  <h1 class="app-title"><span class="highlight-blue">DIO</span><span class="highlight-orange">DE</span> in Action</h1>
+  <p class="app-subtitle">Interactive simulation: Input source &rarr; Diode &rarr; Load. Toggle the polarity and watch the diode block reverse current to protect the load.</p>
+</div>
 
-<div class="layout">
-
-  <!-- LEFT PANEL -->
-  <div class="left-panel">
-    <div class="section-label">Signal Input</div>
-
-    <div class="control-row">
-      <span class="ctrl-label">Frequency</span>
-      <span class="ctrl-value" id="v-freq">1000 Hz</span>
-    </div>
-    <input type="range" id="r-freq" min="20" max="20000" value="1000" step="10" title="Frequency" aria-label="Frequency">
-
-    <div class="control-row">
-      <span class="ctrl-label">Amplitude</span>
-      <span class="ctrl-value" id="v-amp">50 mV</span>
-    </div>
-    <input type="range" id="r-amp" min="1" max="200" value="50" step="1" title="Amplitude" aria-label="Amplitude">
-
-    <div class="section-label mt-8">Circuit Parameters</div>
-
-    <div class="control-row">
-      <span class="ctrl-label">Supply (Vcc)</span>
-      <span class="ctrl-value" id="v-vcc">12.0 V</span>
-    </div>
-    <input type="range" id="r-vcc" min="5" max="30" value="12" step="0.5" title="Supply Voltage" aria-label="Supply Voltage">
-
-    <div class="control-row">
-      <span class="ctrl-label">Gain (Av)</span>
-      <span class="ctrl-value" id="v-gain">50×</span>
-    </div>
-    <input type="range" id="r-gain" min="5" max="200" value="50" step="1" title="Gain" aria-label="Gain">
-
-    <div class="control-row">
-      <span class="ctrl-label">Load (RL)</span>
-      <span class="ctrl-value" id="v-rl">8 Ω</span>
-    </div>
-    <input type="range" id="r-rl" min="4" max="32" value="8" step="2" title="Load Resistance" aria-label="Load Resistance">
-
-    <div class="control-row">
-      <span class="ctrl-label">Bias Current</span>
-      <span class="ctrl-value" id="v-bias">10 mA</span>
-    </div>
-    <input type="range" id="r-bias" min="2" max="50" value="10" step="1" title="Bias Current" aria-label="Bias Current">
-
-    <div class="section-label mt-8">Input Stage (JFET)</div>
-    <div class="toggle-row">
-      <div class="toggle-btn active" id="tb-j201" onclick="setJFET('J201')">J201</div>
-      <div class="toggle-btn" id="tb-mpf102" onclick="setJFET('MPF102')">MPF102</div>
-      <div class="toggle-btn" id="tb-2sk170" onclick="setJFET('2SK170')">2SK170</div>
-    </div>
-
-    <div class="section-label mt-4">Output Stage (Darlington)</div>
-    <div class="toggle-row">
-      <div class="toggle-btn active" id="cfg-bc547" onclick="setBJT('BC547')">BC547</div>
-      <div class="toggle-btn" id="cfg-2n3904" onclick="setBJT('2N3904')">2N3904</div>
-      <div class="toggle-btn" id="cfg-tip120" onclick="setBJT('TIP120')">TIP120</div>
-    </div>
-
-    <div class="metric-grid">
-      <div class="metric-card">
-        <div class="m-label">Output Vpp</div>
-        <div><span class="m-val" id="m-vout">--</span><span class="m-unit"> V</span></div>
+<div class="container">
+  
+  <!-- LEFT: Circuit -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Live Circuit
       </div>
-      <div class="metric-card">
-        <div class="m-label">Power Out</div>
-        <div><span class="m-val" id="m-pout">--</span><span class="m-unit"> mW</span></div>
-      </div>
-      <div class="metric-card">
-        <div class="m-label">THD</div>
-        <div><span class="m-val" id="m-thd">--</span><span class="m-unit"> %</span></div>
-      </div>
-      <div class="metric-card">
-        <div class="m-label">Efficiency</div>
-        <div><span class="m-val" id="m-eff">--</span><span class="m-unit"> %</span></div>
-      </div>
+      <div class="status-pill active" id="circuit-status">ACTIVE</div>
     </div>
-  </div>
-
-  <!-- CENTER -->
-  <div class="center">
-    <div class="circuit-toolbar">
-      <button class="tb-btn run" id="btn-run" onclick="toggleSim()">▶ RUN</button>
-      <div class="tb-sep"></div>
-      <button class="tb-btn active" id="view-circuit" onclick="setView('circuit')">CIRCUIT</button>
-      <button class="tb-btn" id="view-bode" onclick="setView('bode')">BODE PLOT</button>
-      <button class="tb-btn" id="view-loadline" onclick="setView('loadline')">LOAD LINE</button>
-      <div class="tb-sep"></div>
-      <span class="hover-hint">
-        HOVER COMPONENTS FOR INFO
-      </span>
-    </div>
-    <div class="circuit-area">
+    <div class="circuit-wrapper">
       <canvas id="circuit-canvas"></canvas>
-      <div class="tooltip" id="tooltip"></div>
     </div>
   </div>
 
-  <!-- RIGHT PANEL -->
-  <div class="right-panel">
-    <div class="scope-header">
-      <div class="section-label mb-0">Oscilloscope</div>
-    </div>
-    <canvas id="scope-canvas" width="240" height="160"></canvas>
-    <div class="scope-controls">
-      <div class="freq-display">
-        <div class="freq-label">FREQUENCY</div>
-        <div class="freq-val" id="scope-freq">1000 Hz</div>
+  <!-- RIGHT: Controls & Measurements -->
+  <div>
+    <!-- Controls -->
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Controls
+        </div>
       </div>
-      <div class="scope-row">
-        <span class="scope-label">CH1 (Input)</span>
-        <span class="scope-val" id="sc-in">--</span>
+
+      <div class="switch-row">
+        <div>
+          <div class="switch-info">Power Supply Polarity</div>
+          <div class="switch-sub" id="lbl-polarity">Forward Bias (Correct)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-polarity" checked onchange="togglePolarity()">
+          <span class="slider"></span>
+        </label>
       </div>
-      <div class="scope-row">
-        <span class="scope-label">CH2 (Output)</span>
-        <span class="scope-val-ch2" id="sc-out">--</span>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Input Voltage</span>
+          <span class="control-val" id="val-vin">5.0 V</span>
+        </div>
+        <input type="range" id="r-vin" min="1" max="24" value="5" step="0.1">
+        <div class="slider-labels"><span>1 V</span><span>12 V</span><span>24 V</span></div>
       </div>
-      <div class="scope-row">
-        <span class="scope-label">Phase Shift</span>
-        <span class="scope-val" id="sc-phase">180°</span>
+
+      <div class="control-group">
+        <div class="control-label" style="margin-bottom: 8px;">Diode Type</div>
+        <div class="btn-group">
+          <div class="btn active" id="btn-1n4007" onclick="setDiode('1N4007')">1N4007 (Si)</div>
+          <div class="btn" id="btn-1n5819" onclick="setDiode('1N5819')">1N5819 (Schottky)</div>
+        </div>
       </div>
+
+      <div class="control-group" style="margin-bottom: 0;">
+        <div class="control-label" style="margin-bottom: 8px;">Load Scenarios</div>
+        <div class="btn-group">
+          <div class="btn" id="btn-rl-100" onclick="setRL(100)">High (100Ω)</div>
+          <div class="btn active" id="btn-rl-1000" onclick="setRL(1000)">Mid (1kΩ)</div>
+          <div class="btn" id="btn-rl-10000" onclick="setRL(10000)">Low (10kΩ)</div>
+        </div>
+      </div>
+
     </div>
 
-    <div class="info-box">
-      <b>Circuit:</b> JFET + Darlington<br>
-      <b>Topology:</b> Common Source + Emitter Follower<br>
-      <b>Bandwidth:</b> 20Hz–20kHz<br>
-      <b>Input Z:</b> ~1.0 MΩ<br>
-      <b>Output Z:</b> &lt; 1 Ω<br>
-      <br>
-      <span class="info-subtext">High impedance JFET input stage paired with a high-current Darlington buffer for an 8Ω speaker load.</span>
+    <!-- Measurements -->
+    <div class="card" style="padding: 20px;">
+      <div class="meas-header">⚡ Live Measurements</div>
+      <div class="measurements-grid">
+        <div class="meas-box">
+          <div class="meas-title">Input V (Vin)</div>
+          <div><span class="meas-val" id="m-vin">5.00</span><span class="meas-unit">V</span></div>
+        </div>
+        <div class="meas-box">
+          <div class="meas-title">Output V (Vout)</div>
+          <div><span class="meas-val" id="m-vout">4.30</span><span class="meas-unit">V</span></div>
+        </div>
+        <div class="meas-box">
+          <div class="meas-title">Diode Drop</div>
+          <div><span class="meas-val" id="m-vdrop">0.70</span><span class="meas-unit">V</span></div>
+        </div>
+        <div class="meas-box">
+          <div class="meas-title">Load Current</div>
+          <div><span class="meas-val" id="m-iout">4.30</span><span class="meas-unit">mA</span></div>
+        </div>
+      </div>
     </div>
   </div>
-
 </div>
 
 <script>
 // ─── STATE ───────────────────────────────────────────────────────────────────
 const state = {
-  freq: 1000, amp: 50, vcc: 12, gain: 50,
-  rl: 8, bias: 10,
-  jfet: 'J201', bjt: 'BC547',
-  running: true, view: 'circuit',
+  vin: 5.0,
+  rl: 1000,
+  polarity: 'correct',
+  diode: '1N4007',
   t: 0
 };
 
-// ─── CANVAS SETUP ────────────────────────────────────────────────────────────
-const cc = document.getElementById('circuit-canvas');
-const ctx = cc.getContext('2d');
-const sc = document.getElementById('scope-canvas');
-const sctx = sc.getContext('2d');
-
-function resizeCanvases() {
-  const area = cc.parentElement;
-  cc.width = area.clientWidth;
-  cc.height = area.clientHeight;
-}
-resizeCanvases();
-window.addEventListener('resize', () => { resizeCanvases(); });
-
 // ─── CONTROLS ────────────────────────────────────────────────────────────────
-const controls = [
-  ['r-freq','v-freq', v => state.freq=+v, v => v<1000?v+' Hz':+(v/1000).toFixed(1)+' kHz'],
-  ['r-amp','v-amp',  v => state.amp=+v,  v => v+' mV'],
-  ['r-vcc','v-vcc',  v => state.vcc=+v,  v => (+v).toFixed(1)+' V'],
-  ['r-gain','v-gain',v => state.gain=+v, v => v+'×'],
-  ['r-rl','v-rl',    v => state.rl=+v,   v => v+' Ω'],
-  ['r-bias','v-bias',v => state.bias=+v, v => v+' mA'],
-];
-controls.forEach(([rid,vid,setter,fmt]) => {
-  const r = document.getElementById(rid);
-  const display = () => { document.getElementById(vid).textContent = fmt(r.value); setter(r.value); };
-  r.addEventListener('input', display);
-  display();
-});
-
-function setJFET(t) {
-  state.jfet = t;
-  ['J201','MPF102','2SK170'].forEach(x => document.getElementById('tb-'+x.toLowerCase()).classList.toggle('active', x===t));
-}
-function setBJT(c) {
-  state.bjt = c;
-  ['BC547','2N3904','TIP120'].forEach(x => document.getElementById('cfg-'+x.toLowerCase()).classList.toggle('active', x===c));
-}
-function setView(v) {
-  state.view = v;
-  ['circuit','bode','loadline'].forEach(x => {
-    const el = document.getElementById('view-'+x);
-    if(el) el.classList.toggle('active', x===v);
-  });
-}
-function toggleSim() {
-  state.running = !state.running;
-  const btn = document.getElementById('btn-run');
-  btn.textContent = state.running ? '⏸ PAUSE' : '▶ RUN';
-}
-
-// ─── HELPERS ─────────────────────────────────────────────────────────────────
-function C(hex, a=1) {
-  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
-  return a<1 ? `rgba(${r},${g},${b},${a})` : hex;
-}
-
-// ─── CIRCUIT DRAWING ─────────────────────────────────────────────────────────
-const W = () => cc.width, H = () => cc.height;
-
-function drawGrid() {
-  // Grid lines removed per user request for a cleaner UI
-}
-
-function glow(color, strength=15) {
-  // Glow disabled for clean light theme
-  ctx.shadowBlur = 0;
-}
-function noGlow() { ctx.shadowBlur = 0; }
-
-function wire(x1,y1,x2,y2,color='#0ea5e9',animated=false,t=0) {
-  ctx.beginPath();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  glow(color, 6);
-  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-  ctx.stroke();
-  noGlow();
-}
-
-function node(x,y,color='#1d4ed8',r=4) {
-  ctx.beginPath();
-  ctx.arc(x,y,r,0,Math.PI*2);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function drawFlow(x1, y1, x2, y2, color, t, speed=1, count=3) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy);
-  if(len===0) return;
-  const ang = Math.atan2(dy, dx);
+function togglePolarity() {
+  const chk = document.getElementById('toggle-polarity').checked;
+  state.polarity = chk ? 'correct' : 'reverse';
+  document.getElementById('lbl-polarity').textContent = chk ? 'Forward Bias (Correct)' : 'Reverse Bias (Blocked)';
   
-  ctx.fillStyle = color;
-  for(let i=0; i<count; i++) {
-    const progress = ((t * speed * 0.015 + i / count) % 1.0 + 1.0) % 1.0;
-    const x = x1 + dx * progress;
-    const y = y1 + dy * progress;
-    
-    ctx.beginPath();
-    ctx.moveTo(x + Math.cos(ang)*6, y + Math.sin(ang)*6);
-    ctx.lineTo(x + Math.cos(ang+Math.PI*0.8)*5, y + Math.sin(ang+Math.PI*0.8)*5);
-    ctx.lineTo(x + Math.cos(ang-Math.PI*0.8)*5, y + Math.sin(ang-Math.PI*0.8)*5);
-    ctx.fill();
+  const status = document.getElementById('circuit-status');
+  if(chk) {
+    status.textContent = 'ACTIVE';
+    status.className = 'status-pill active';
+  } else {
+    status.textContent = 'CUT-OFF';
+    status.className = 'status-pill cutoff';
   }
 }
 
-function label(text, x, y, color='#475569', size=11, font='Share Tech Mono') {
-  ctx.font = `${size}px '${font}', monospace`;
-  ctx.fillStyle = color;
+function setDiode(d) {
+  state.diode = d;
+  document.getElementById('btn-1n4007').classList.toggle('active', d==='1N4007');
+  document.getElementById('btn-1n5819').classList.toggle('active', d==='1N5819');
+}
+
+function setRL(val) {
+  state.rl = val;
+  [100, 1000, 10000].forEach(v => {
+    document.getElementById('btn-rl-'+v).classList.toggle('active', val===v);
+  });
+}
+
+const rVin = document.getElementById('r-vin');
+rVin.addEventListener('input', e => {
+  state.vin = +e.target.value;
+  document.getElementById('val-vin').textContent = state.vin.toFixed(1) + ' V';
+});
+
+// ─── MEASUREMENTS ─────────────────────────────────────────────────────────────
+function updateMeasurements() {
+  const v_drop_nominal = state.diode === '1N4007' ? 0.7 : 0.3;
+  let vout = 0;
+  let vdrop_actual = 0;
+  let i_load = 0; // mA
+
+  if (state.polarity === 'correct') {
+    if (state.vin > v_drop_nominal) {
+      vout = state.vin - v_drop_nominal;
+      vdrop_actual = v_drop_nominal;
+      i_load = (vout / state.rl) * 1000;
+    } else {
+      vout = 0;
+      vdrop_actual = state.vin;
+    }
+  } else {
+    vout = 0;
+    vdrop_actual = -state.vin; 
+  }
+
+  document.getElementById('m-vin').textContent = (state.polarity==='correct'?state.vin:-state.vin).toFixed(2);
+  document.getElementById('m-vout').textContent = vout.toFixed(2);
+  document.getElementById('m-vdrop').textContent = Math.abs(vdrop_actual).toFixed(2);
+  document.getElementById('m-iout').textContent = i_load.toFixed(2);
+  
+  return { vout, i_load };
+}
+
+// ─── CANVAS DRAWING ──────────────────────────────────────────────────────────
+const cc = document.getElementById('circuit-canvas');
+const ctx = cc.getContext('2d');
+
+function resize() {
+  const wrapper = document.querySelector('.circuit-wrapper');
+  cc.width = wrapper.clientWidth;
+  cc.height = wrapper.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawWire(x1, y1, x2, y2) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+}
+
+function drawDot(x, y) {
+  ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2);
+  ctx.fillStyle = '#0f172a'; ctx.fill();
+}
+
+function drawLabel(text, x, y, align='center', color='#64748b', font="600 11px Inter") {
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y);
 }
 
-// Draw resistor
-function drawResistor(x, y, horiz=true, val='', color='#334155') {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
+function drawPowerSupply(x, y) {
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+  roundedRect(ctx, x-32, y-45, 64, 90, 8);
+  ctx.fill(); ctx.stroke();
+  
   ctx.beginPath();
-  if(horiz) {
-    ctx.moveTo(x,y); ctx.lineTo(x+10,y);
-    for(let i=0;i<6;i++) { ctx.lineTo(x+12+i*5, y+(i%2===0?-7:7)); }
-    ctx.lineTo(x+42,y); ctx.lineTo(x+52,y);
+  if(state.polarity === 'correct') {
+    ctx.moveTo(x-15, y-20); ctx.lineTo(x+15, y-20);
+    ctx.moveTo(x-8, y-10); ctx.lineTo(x+8, y-10);
+    ctx.moveTo(x-15, y); ctx.lineTo(x+15, y);
+    ctx.moveTo(x-8, y+10); ctx.lineTo(x+8, y+10);
+    drawLabel('+', x-22, y-16, 'center', '#ef4444', '700 14px Inter');
+    drawLabel('-', x-22, y+14, 'center', '#0f172a', '700 16px Inter');
   } else {
-    ctx.moveTo(x,y); ctx.lineTo(x,y+10);
-    for(let i=0;i<6;i++) { ctx.lineTo(x+(i%2===0?-7:7), y+12+i*5); }
-    ctx.lineTo(x,y+42); ctx.lineTo(x,y+52);
+    ctx.moveTo(x-8, y-20); ctx.lineTo(x+8, y-20);
+    ctx.moveTo(x-15, y-10); ctx.lineTo(x+15, y-10);
+    ctx.moveTo(x-8, y); ctx.lineTo(x+8, y);
+    ctx.moveTo(x-15, y+10); ctx.lineTo(x+15, y+10);
+    drawLabel('-', x-22, y-16, 'center', '#0f172a', '700 16px Inter');
+    drawLabel('+', x-22, y+14, 'center', '#ef4444', '700 14px Inter');
   }
   ctx.stroke();
-  if(val) label(val, horiz?x+8:x+10, horiz?y-10:y+28, '#4a8a9a', 10);
+  
+  drawLabel((state.polarity === 'correct' ? '+' : '-') + state.vin.toFixed(1) + 'V', x, y+28, 'center', '#0f172a', '800 12px Inter');
+  drawLabel('DC Supply', x, y+40, 'center', '#64748b', '600 9px Inter');
 }
 
-// Draw speaker
-function drawSpeaker(x, y, color, t=0, running=false) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.8;
-  // The coil box
-  ctx.beginPath(); ctx.rect(x - 6, y, 12, 24); ctx.stroke();
-  // The cone (facing right)
-  const vib = running ? Math.sin(t * 0.4) * 1.5 : 0;
+function drawDiodeBox(x, y) {
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+  roundedRect(ctx, x-45, y-30, 90, 60, 8);
+  ctx.fill(); ctx.stroke();
+  
   ctx.beginPath();
-  ctx.moveTo(x + 6 + vib, y + 4); ctx.lineTo(x + 20 + vib, y - 6);
-  ctx.lineTo(x + 20 + vib, y + 30); ctx.lineTo(x + 6 + vib, y + 20);
-  ctx.stroke();
-  // Sound waves
-  if(running) {
-    for(let i=0; i<3; i++) {
-      const p = (t * 0.02 + i/3) % 1.0;
-      ctx.globalAlpha = 1.0 - p;
-      ctx.beginPath(); 
-      ctx.arc(x + 20 + vib, y + 12, 4 + p*18, -Math.PI/3, Math.PI/3); 
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1.0;
-  } else {
-    ctx.beginPath(); ctx.arc(x + 20, y + 12, 6, -Math.PI/3, Math.PI/3); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + 20, y + 12, 12, -Math.PI/3, Math.PI/3); ctx.stroke();
-  }
-}
-
-// Draw capacitor
-function drawCapacitor(x, y, horiz=true, val='') {
-  ctx.strokeStyle = '#0ea5e9';
-  ctx.lineWidth = 1.8;
+  ctx.moveTo(x-12, y-10); ctx.lineTo(x-12, y+10);
+  ctx.lineTo(x+8, y); ctx.closePath();
+  ctx.fillStyle = '#0f172a'; ctx.fill();
   ctx.beginPath();
-  if(horiz) {
-    ctx.moveTo(x,y); ctx.lineTo(x+20,y);
-    ctx.moveTo(x+20,y-9); ctx.lineTo(x+20,y+9);
-    ctx.moveTo(x+26,y-9); ctx.lineTo(x+26,y+9);
-    ctx.moveTo(x+26,y); ctx.lineTo(x+46,y);
-  } else {
-    ctx.moveTo(x,y); ctx.lineTo(x,y+20);
-    ctx.moveTo(x-9,y+20); ctx.lineTo(x+9,y+20);
-    ctx.moveTo(x-9,y+26); ctx.lineTo(x+9,y+26);
-    ctx.moveTo(x,y+26); ctx.lineTo(x,y+46);
-  }
-  ctx.stroke();
-  if(val) label(val, horiz?x+10:x+12, horiz?y-12:y+26, '#4a8a9a', 10);
+  ctx.moveTo(x+8, y-10); ctx.lineTo(x+8, y+10); ctx.stroke();
+  
+  ctx.beginPath(); ctx.moveTo(x-45, y); ctx.lineTo(x-12, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+8, y); ctx.lineTo(x+45, y); ctx.stroke();
+
+  drawLabel(state.diode, x, y-18, 'center', '#0f172a', '700 12px Inter');
+  if(state.diode === '1N4007') drawLabel('Rectifier', x, y+18, 'center', '#64748b', '600 10px Inter');
+  else drawLabel('Schottky', x, y+18, 'center', '#64748b', '600 10px Inter');
 }
 
-// Draw BJT
-function drawBJT(cx, cy, pnp=false, active=false) {
-  const c2 = active ? '#16a34a' : '#334155';
-  glow(active ? '#16a34a' : '#334155', active ? 14 : 4);
-  ctx.strokeStyle = c2;
-  ctx.lineWidth = 2;
-  // Circle
-  ctx.beginPath();
-  ctx.arc(cx,cy,26,0,Math.PI*2);
-  ctx.stroke();
-  // Base
-  ctx.beginPath(); ctx.moveTo(cx-26,cy); ctx.lineTo(cx-12,cy); ctx.stroke();
-  // Vertical base line
-  ctx.beginPath(); ctx.moveTo(cx-12,cy-18); ctx.lineTo(cx-12,cy+18); ctx.stroke();
-  // Collector (top)
-  ctx.beginPath(); ctx.moveTo(cx-12,cy-14); ctx.lineTo(cx+8,cy-24); ctx.lineTo(cx+8,cy-36); ctx.stroke();
-  // Emitter (bottom)
-  ctx.beginPath(); ctx.moveTo(cx-12,cy+14); ctx.lineTo(cx+8,cy+24); ctx.lineTo(cx+8,cy+36); ctx.stroke();
-  // Arrow on emitter
-  const ax=cx+4, ay=cy+20;
-  ctx.beginPath();
-  if(!pnp) {
-    ctx.moveTo(ax-4,ay-5); ctx.lineTo(ax+4,ay+3); ctx.lineTo(ax-4,ay+3); ctx.closePath();
-  } else {
-    ctx.moveTo(ax+4,ay-5); ctx.lineTo(ax-4,ay+3); ctx.lineTo(cx-12,cy+14); ctx.closePath();
-  }
-  ctx.fillStyle = c2; ctx.fill();
-  noGlow();
-
-  // Labels
-  label(state.type==='MOSFET'?'DRAIN':'C', cx+12, cy-30, '#4a6a7a', 10);
-  label(state.type==='MOSFET'?'SRC':'E', cx+12, cy+38, '#4a6a7a', 10);
-  label(state.type==='MOSFET'?'GATE':'B', cx-36, cy-8, '#4a6a7a', 10);
-}
-
-// Draw OpAmp triangle
-function drawOpAmp(cx,cy,active=false) {
-  const c2 = active ? '#16a34a' : '#334155';
-  glow(c2, active?14:4);
-  ctx.strokeStyle = c2; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cx-28, cy-28);
-  ctx.lineTo(cx-28, cy+28);
-  ctx.lineTo(cx+28, cy);
-  ctx.closePath(); ctx.stroke();
-  // + / - labels
-  label('+', cx-22, cy-6, c2, 12);
-  label('−', cx-22, cy+16, c2, 14);
-  label('A', cx-8, cy+5, '#4a6a7a', 10);
-  noGlow();
-}
-
-// Draw ground symbol
-function drawGnd(x,y) {
-  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+14); ctx.stroke();
-  [20,14,8].forEach((w,i) => {
-    ctx.beginPath(); ctx.moveTo(x-w/2,y+14+i*5); ctx.lineTo(x+w/2,y+14+i*5); ctx.stroke();
-  });
-}
-
-// Draw Vcc supply
-function drawVcc(x,y,v) {
-  ctx.strokeStyle='#ea580c'; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-14); ctx.stroke();
-  glow('#ea580c',8);
-  ctx.font="bold 12px 'Share Tech Mono',monospace";
-  ctx.fillStyle='#ea580c';
-  ctx.textAlign='center';
-  ctx.fillText('Vcc', x, y-18);
-  ctx.fillText('+'+v+'V', x, y-30);
-  ctx.textAlign='left';
-  noGlow();
-}
-
-// signalDot removed
-
-// Draw JFET
-function drawJFET(cx, cy, active=false) {
-  const c2 = active ? '#16a34a' : '#334155';
-  glow(c2, active ? 14 : 4);
-  ctx.strokeStyle = c2;
-  ctx.lineWidth = 2;
-  // Circle
-  ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.stroke();
-  // Vertical channel bar
-  ctx.beginPath(); ctx.moveTo(cx+4, cy-14); ctx.lineTo(cx+4, cy+14); ctx.stroke();
-  // Gate
-  ctx.beginPath(); ctx.moveTo(cx-26, cy); ctx.lineTo(cx+4, cy); ctx.stroke();
-  // Arrow on Gate
-  ctx.beginPath(); ctx.moveTo(cx-2, cy-4); ctx.lineTo(cx+4, cy); ctx.lineTo(cx-2, cy+4); ctx.closePath();
-  ctx.fillStyle = c2; ctx.fill();
-  // Drain
-  ctx.beginPath(); ctx.moveTo(cx+4, cy-14); ctx.lineTo(cx+4, cy-26); ctx.stroke();
-  // Source
-  ctx.beginPath(); ctx.moveTo(cx+4, cy+14); ctx.lineTo(cx+4, cy+26); ctx.stroke();
-  noGlow();
-  // Labels
-  label('D', cx+12, cy-18, '#4a6a7a', 10);
-  label('S', cx+12, cy+24, '#4a6a7a', 10);
-  label('G', cx-22, cy-6, '#4a6a7a', 10);
-}
-
-// ─── MAIN CIRCUIT VIEW ───────────────────────────────────────────────────────
-function drawCircuit(t) {
-  const w=W(), h=H();
-  const cx=w*0.5, cy=h*0.5;
-  const isClipping = state.amp * state.gain/1000 > state.vcc*0.45;
-  const wireColor = isClipping ? '#b45309' : '#1d4ed8'; // Darker blue
-  const activeColor = state.running ? '#15803d' : '#334155'; // Darker green
-
-  ctx.clearRect(0,0,w,h);
-  // Grid lines removed per user request for a cleaner UI
-
-  // Title
-  ctx.font = "bold 13px 'Share Tech Mono',monospace";
-  ctx.fillStyle = '#64748b';
-  ctx.fillText(`ADVANCED AUDIO AMPLIFIER (JFET + 2 BJTs)  ·  Vcc=${state.vcc}V  ·  RL=${state.rl}Ω`, 16, 24);
-
-  // Scale the circuit up to make it bigger, but shrink it dynamically on small screens
-  const responsiveScale = w < 850 ? (w / 850) : 1;
-  const scale = 1.35 * responsiveScale;
-  const offY = 30;
+function drawResistorBox(x, y) {
+  ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+  roundedRect(ctx, x-16, y-32, 32, 64, 6);
+  ctx.fill(); ctx.stroke();
+  
   ctx.save();
-  ctx.translate(cx, cy + offY);
-  ctx.scale(scale, scale);
-  ctx.translate(-cx, -cy);
-
-  // ── Layout
-  const by=cy; 
-  const vccY=by-140;
-  const gndY=by+140;
-
-  // Vcc rail & Battery (Closed Circuit)
-  const bx = cx - 310;
-  wire(bx, vccY, cx+60, vccY, '#c2410c');
-  drawVcc(cx, vccY-10, state.vcc);
-  wire(cx, vccY-10, cx, vccY, '#c2410c');
-  node(cx, vccY, '#c2410c');
-
-  wire(bx, vccY, bx, cy-24, '#c2410c');
-  wire(bx, cy+24, bx, gndY, '#334155');
-  
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#c2410c';
-  ctx.beginPath(); ctx.moveTo(bx-16, cy-24); ctx.lineTo(bx+16, cy-24); ctx.stroke();
-  ctx.strokeStyle = '#334155';
-  ctx.beginPath(); ctx.moveTo(bx-8, cy-8); ctx.lineTo(bx+8, cy-8); ctx.stroke();
-  ctx.strokeStyle = '#c2410c';
-  ctx.beginPath(); ctx.moveTo(bx-16, cy+8); ctx.lineTo(bx+16, cy+8); ctx.stroke();
-  ctx.strokeStyle = '#334155';
-  ctx.beginPath(); ctx.moveTo(bx-8, cy+24); ctx.lineTo(bx+8, cy+24); ctx.stroke();
-  label(`+${state.vcc}V DC`, bx-32, cy-34, '#111820', 10, 'Share Tech Mono', '#ffffff');
-
-  // ── Q1 JFET Stage ──
-  const q1x = cx - 130;
-  
-  // Gate Input
-  const gx = q1x - 50;
-  wire(gx, by, q1x-26, by, wireColor);
-  node(gx, by, wireColor);
-  
-  // R1 (Gate to GND)
-  wire(gx, by, gx, by+50, wireColor);
-  drawResistor(gx, by+50, false, 'R1\n1MΩ', wireColor); // ends by+102
-  wire(gx, by+102, gx, gndY, '#475569');
-
-  // C1 (Input coupling)
-  const inX = gx - 60;
-  drawCapacitor(inX, by, true, 'C1\n10µF'); // ends at inX+46 = gx-14
-  wire(inX+46, by, gx, by, wireColor);
-
-  // Source Vin
-  const srcX = inX - 30;
-  ctx.strokeStyle='#ea580c'; ctx.lineWidth=1.8;
-  ctx.beginPath(); ctx.arc(srcX, by, 18, 0, Math.PI*2); ctx.stroke();
-  ctx.font="11px 'Share Tech Mono',monospace";
-  ctx.fillStyle='#ea580c'; ctx.textAlign='center'; ctx.fillText('Vin', srcX, by+4); ctx.textAlign='left';
-  wire(srcX+18, by, inX, by, '#ea580c');
-  wire(srcX, by+18, srcX, gndY, '#475569');
-
-  // Q1 Source (Bottom)
-  const q1sx = q1x + 4;
-  wire(q1sx, by+26, q1sx, by+40, activeColor);
-  node(q1sx, by+40, activeColor);
-  wire(q1sx-16, by+40, q1sx+26, by+40, activeColor);
-  
-  // R3 (Source resistor)
-  drawResistor(q1sx-16, by+40, false, 'R3\n1kΩ', activeColor); // ends by+92
-  wire(q1sx-16, by+92, q1sx-16, gndY, '#475569');
-
-  // C2 (Source bypass cap)
-  drawCapacitor(q1sx+26, by+40, false, 'C2\n10µF'); // ends by+86
-  wire(q1sx+26, by+86, q1sx+26, gndY, '#475569');
-
-  // Q1 Drain (Top)
-  const q1dx = q1x + 4;
-  wire(q1dx, by-26, q1dx, by-40, activeColor);
-  node(q1dx, by-40, activeColor);
-
-  // R2 (Drain resistor)
-  wire(q1dx, vccY, q1dx, by-92, activeColor);
-  node(q1dx, vccY, '#ea580c');
-  drawResistor(q1dx, by-92, false, 'R2\n10kΩ', activeColor); // ends by-40
-
-  // ── Q2 & Q3 Darlington Stage ──
-  const q2x = cx - 20;
-  const q2y = by - 40;
-
-  // Wire from Q1 Drain to Q2 Base
-  wire(q1dx, by-40, q2x-26, by-40, activeColor);
-
-  // Q2 Collector
-  const q2cx = q2x + 8;
-  const q2cy = q2y - 36;
-
-  const q3x = cx + 60;
-  const q3y = by - 4;
-
-  // Wire from Q2 Emitter to Q3 Base
-  const q2ex = q2x + 8;
-  wire(q2ex, q3y, q3x-26, q3y, activeColor);
-
-  // Q3 Collector
-  const q3cx = q3x + 8;
-  const q3cy = q3y - 36;
-
-  // Connect Q2 Collector to Q3 Collector horizontally
-  wire(q2cx, q2cy, q3cx, q2cy, activeColor);
-  node(q3cx, q2cy, activeColor);
-
-  // Connect Q3 Collector to Vcc
-  wire(q3cx, vccY, q3cx, q3cy, activeColor);
-  node(q3cx, vccY, '#ea580c');
-
-  // Q3 Emitter to GND and Output
-  const q3ex = q3x + 8;
-  const q3ey = q3y + 36;
-  wire(q3ex, q3ey, q3ex, by+50, activeColor);
-  node(q3ex, by+50, activeColor);
-
-  // R4 (Emitter resistor)
-  drawResistor(q3ex, by+50, false, 'R4\n1kΩ', activeColor); // ends by+102
-  wire(q3ex, by+102, q3ex, gndY, '#475569');
-
-  // C4 (Output coupling)
-  const outX = q3ex + 20;
-  wire(q3ex, by+50, outX, by+50, activeColor);
-  drawCapacitor(outX, by+50, true, 'C4\n100µF'); // ends outX+46
-
-  // Load (Speaker)
-  const rlX = outX + 80;
-  wire(outX+46, by+50, rlX, by+50, activeColor);
-  wire(rlX, by+50, rlX, by+70, activeColor);
-  drawSpeaker(rlX, by+70, activeColor, t, state.running); // Top is by+70, bottom is by+94
-  wire(rlX, by+94, rlX, gndY, '#475569');
-  label(`SPEAKER (${state.rl}Ω)`, rlX-36, by+110, '#64748b', 10);
-
-  // Continuous Ground Rail (Closed Circuit)
-  wire(bx, gndY, rlX, gndY, '#475569');
-  node(bx, gndY, '#475569');
-  node(srcX, gndY, '#475569');
-  node(gx, gndY, '#475569');
-  node(q1sx-16, gndY, '#475569');
-  node(q1sx+26, gndY, '#475569');
-  node(q3ex, gndY, '#475569');
-  node(rlX, gndY, '#475569');
-  
-  // Single ground symbol at the center of the circuit
-  drawGnd(cx, gndY);
-
-  // Draw Devices
-  drawJFET(q1x, by, state.running);
-  label(`Q1 (${state.jfet})`, q1x-36, by-54, '#4a6a7a', 10);
-
-  drawBJT(q2x, q2y, false, state.running);
-  label(`Q2 (${state.bjt})`, q2x+16, q2y-10, '#4a6a7a', 10);
-
-  drawBJT(q3x, q3y, false, state.running);
-  label(`Q3 (${state.bjt})`, q3x+16, q3y-10, '#4a6a7a', 10);
-
-  // Animated signal flow arrows
-  if(state.running) {
-    const sp = state.freq / 1000 * 0.25;
-    const dcSp = 0.15;
-    
-    // AC Signal Flow
-    drawFlow(srcX+18, by, inX, by, '#c2410c', t, sp, 2);
-    drawFlow(gx, by, q1x-26, by, wireColor, t, sp, 2);
-    drawFlow(q1dx, by-40, q2x-26, by-40, activeColor, t, sp, 2);
-    drawFlow(q2ex, q3y, q3x-26, q3y, activeColor, t, sp, 2);
-    drawFlow(q3ex, by+50, outX, by+50, activeColor, t, sp, 2);
-    drawFlow(outX+46, by+50, rlX, by+50, activeColor, t, sp, 2);
-    
-    // DC Current Flow (from Battery to Ground)
-    drawFlow(bx, vccY, cx+60, vccY, '#c2410c', t, dcSp, 6); // Top rail
-    drawFlow(q1dx, vccY, q1dx, by-92, activeColor, t, dcSp, 2); // R2
-    
-    // Q2/Q3 Collector Junction Flow
-    drawFlow(q3cx, vccY, q3cx, q2cy, activeColor, t, dcSp, 1); // Vcc to junction
-    drawFlow(q3cx, q2cy, q3cx, q3cy, activeColor, t, dcSp, 1); // Junction to Q3
-    drawFlow(q3cx, q2cy, q2cx, q2cy, activeColor, t, dcSp, 1); // Junction to Q2
-    
-    // Return path (Ground)
-    drawFlow(rlX, gndY, bx, gndY, '#334155', t, dcSp, 8); // Bottom rail
-  }
-
-  // Clipping warning
-  if(isClipping) {
-    ctx.font="bold 12px 'Share Tech Mono',monospace";
-    ctx.fillStyle='#b45309';
-    ctx.fillText('⚠ CLIPPING DETECTED — REDUCE GAIN OR AMPLITUDE', cx-180, cy-120);
-  }
-  
-  ctx.restore(); // Restore scaling
-}
-
-// ─── BODE PLOT ───────────────────────────────────────────────────────────────
-function drawBode(t) {
-  const w=W(), h=H(), pad=60;
-  ctx.clearRect(0,0,w,h);
-  drawGrid();
-
-  ctx.font="14px 'Share Tech Mono',monospace";
-  ctx.fillStyle='#1e3a4a';
-  ctx.fillText('BODE PLOT — Frequency Response (Gain vs Frequency)', 20, 30);
-
-  // Axes
-  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
-  ctx.beginPath();
-  ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad);
-  ctx.lineTo(w-pad,h-pad); ctx.stroke();
-
-  // Axis labels
-  ctx.fillStyle='#475569'; ctx.font="10px 'Share Tech Mono',monospace";
-  const freqs=[10,100,1000,10000,20000];
-  freqs.forEach(f => {
-    const x=pad+(Math.log10(f/10)/Math.log10(20000/10))*(w-2*pad);
-    ctx.fillText(f<1000?f+'Hz':f/1000+'kHz', x-12, h-pad+16);
-    ctx.strokeStyle='#1a2030'; ctx.lineWidth=0.5;
-    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,h-pad); ctx.stroke();
-  });
-
-  const dbs=[0,10,20,30,40,50];
-  const maxDb=60;
-  dbs.forEach(db => {
-    const y=(h-pad)-((db/maxDb)*(h-2*pad));
-    ctx.fillText(db+'dB', pad-40, y+4);
-    ctx.strokeStyle='#1a2030'; ctx.lineWidth=0.5;
-    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(w-pad,y); ctx.stroke();
-  });
-
-  // Gain curve
-  const targetDb=20*Math.log10(state.gain);
-  ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=2.5;
-  glow('#0ea5e9',8);
-  ctx.beginPath();
-  let first=true;
-  for(let px=0;px<w-2*pad;px++) {
-    const logF=Math.log10(10)+(px/(w-2*pad))*Math.log10(20000/10);
-    const f=Math.pow(10,logF);
-    const fL=20, fH=20000;
-    let gain=targetDb;
-    if(f<fL) gain=targetDb+20*Math.log10(f/fL);
-    if(f>fH) gain=targetDb-20*Math.log10(f/fH);
-    gain=Math.max(0,Math.min(gain,maxDb));
-    const y=(h-pad)-(gain/maxDb)*(h-2*pad);
-    if(first){ctx.moveTo(pad+px,y);first=false;}
-    else ctx.lineTo(pad+px,y);
-  }
-  ctx.stroke(); noGlow();
-
-  // Phase curve
-  ctx.strokeStyle='#ea580c'; ctx.lineWidth=1.5;
-  glow('#ea580c',6);
-  ctx.beginPath(); first=true;
-  for(let px=0;px<w-2*pad;px++) {
-    const logF=Math.log10(10)+(px/(w-2*pad))*Math.log10(20000/10);
-    const f=Math.pow(10,logF);
-    let phase=180;
-    if(f<50) phase=180-60*(f/50);
-    if(f>15000) phase=180-60*((f-15000)/5000);
-    const phaseY=(h-pad)-((phase/360)*(h-2*pad))*0.9;
-    if(first){ctx.moveTo(pad+px,phaseY);first=false;}
-    else ctx.lineTo(pad+px,phaseY);
-  }
-  ctx.stroke(); noGlow();
-
-  // Legend
-  ctx.fillStyle='#0ea5e9'; ctx.fillRect(w-140,40,18,3);
-  ctx.fillStyle='#4a8a9a'; ctx.font="11px 'Share Tech Mono',monospace";
-  ctx.fillText('Gain (dB)', w-116, 44);
-  ctx.fillStyle='#ea580c'; ctx.fillRect(w-140,55,18,3);
-  ctx.fillStyle='#4a8a9a'; ctx.fillText('Phase (°)', w-116, 59);
-
-  // -3dB marker
-  const bwX=pad+((Math.log10(20000/10)/Math.log10(20000/10))*(w-2*pad))*0.88;
-  ctx.strokeStyle='#ca8a04'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
-  const db3y=(h-pad)-((targetDb-3)/maxDb)*(h-2*pad);
-  ctx.beginPath(); ctx.moveTo(pad,db3y); ctx.lineTo(w-pad,db3y); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle='#ca8a04'; ctx.font="10px 'Share Tech Mono',monospace";
-  ctx.fillText('-3dB = '+(targetDb-3).toFixed(1)+'dB', pad+5, db3y-5);
-
-  // Real-time tracker
-  if(state.running) {
-    const currentF = state.freq;
-    const currentLogF = Math.log10(currentF);
-    const dotX = pad + ((currentLogF - Math.log10(10)) / Math.log10(20000/10)) * (w - 2*pad);
-    const fL=20, fH=20000;
-    let gain = targetDb;
-    if(currentF < fL) gain = targetDb + 20*Math.log10(currentF/fL);
-    if(currentF > fH) gain = targetDb - 20*Math.log10(currentF/fH);
-    gain = Math.max(0, Math.min(gain, maxDb));
-    const dotY = (h-pad) - (gain/maxDb)*(h-2*pad);
-    
-    const r = 5 + Math.sin(t*0.2)*2;
-    glow('#16a34a', 15);
-    ctx.beginPath(); ctx.arc(dotX, dotY, r, 0, Math.PI*2);
-    ctx.fillStyle = '#16a34a'; ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
-    noGlow();
-    label(`F=${currentF}Hz`, dotX+10, dotY-10, '#111820', 10, 'Share Tech Mono', '#ffffff');
-  }
-}
-
-// ─── LOAD LINE ───────────────────────────────────────────────────────────────
-function drawLoadLine(t) {
-  const w=W(), h=H(), pad=60;
-  ctx.clearRect(0,0,w,h);
-  drawGrid();
-
-  ctx.font="14px 'Share Tech Mono',monospace";
-  ctx.fillStyle='#1e3a4a';
-  ctx.fillText('DC LOAD LINE & Q-POINT', 20, 30);
-
-  const vcc=state.vcc;
-  const rc=4700, re=470;
-  const icMax=vcc/(rc+re)*1000; // mA
-  const vceMax=vcc;
-  const mx=(w-2*pad)/vceMax;
-  const my=(h-2*pad)/icMax;
-
-  // Axes
-  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
-  ctx.beginPath();
-  ctx.moveTo(pad,pad); ctx.lineTo(pad,h-pad);
-  ctx.lineTo(w-pad,h-pad); ctx.stroke();
-
-  // Grid + labels
-  ctx.fillStyle='#475569'; ctx.font="10px 'Share Tech Mono',monospace";
-  for(let v=0;v<=vceMax;v+=2) {
-    const x=pad+v*mx;
-    ctx.fillText(v+'V', x-8, h-pad+16);
-    ctx.strokeStyle='#1a2030'; ctx.lineWidth=0.5;
-    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,h-pad); ctx.stroke();
-  }
-  for(let i=0;i<=Math.ceil(icMax);i+=2) {
-    const y=(h-pad)-i*my;
-    ctx.fillText(i+'mA', pad-40, y+4);
-    ctx.strokeStyle='#1a2030'; ctx.lineWidth=0.5;
-    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(w-pad,y); ctx.stroke();
-  }
-  label('VCE (V)', w/2, h-pad+32, '#475569', 11);
-  ctx.save(); ctx.translate(pad-48, h/2);
+  ctx.translate(x, y);
   ctx.rotate(-Math.PI/2);
-  label('IC (mA)', 0, 0, '#475569', 11);
+  drawLabel(state.rl >= 1000 ? (state.rl/1000)+'kΩ' : state.rl+'Ω', 0, 0, 'center', '#0f172a', '700 12px Inter');
   ctx.restore();
 
-  // DC Load line
-  glow('#0ea5e9',8);
-  ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=2;
-  ctx.beginPath();
-  ctx.moveTo(pad, (h-pad)-icMax*my);
-  ctx.lineTo(pad+vceMax*mx, h-pad);
-  ctx.stroke(); noGlow();
+  drawLabel('LOAD', x+26, y, 'left', '#64748b', '700 11px Inter');
+}
 
-  // AC Load line
-  const acSlope=icMax*0.85;
-  const qVce=vcc*0.45, qIc=state.bias*0.8;
-  glow('#ea580c',6);
-  ctx.strokeStyle='#ea580c'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
-  ctx.beginPath();
-  ctx.moveTo(pad+qVce*mx+(qIc/acSlope*(h-2*pad))*0.6, pad);
-  ctx.lineTo(pad+qVce*mx-(qIc/acSlope*(h-2*pad))*0.3, h-pad);
-  ctx.stroke(); ctx.setLineDash([]); noGlow();
-
-  // Q-point
-  const qx=pad+qVce*mx, qy=(h-pad)-qIc*my;
-  glow('#16a34a',16);
-  ctx.beginPath(); ctx.arc(qx,qy,9,0,Math.PI*2);
-  ctx.fillStyle='#16a34a'; ctx.fill();
-  ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.5;
-  ctx.stroke(); noGlow();
-  label(`Q-point: VCE=${qVce.toFixed(1)}V, IC=${qIc.toFixed(1)}mA`, qx+14, qy-8, '#16a34a', 11);
-
-  // Knee curve sketches (simplified)
-  const bvals=[10,20,40,60,80];
-  bvals.forEach((ib,i) => {
-    const icSat=ib*state.gain/1000*0.7;
-    ctx.strokeStyle=`rgba(0,229,255,${0.15+i*0.08})`; ctx.lineWidth=1;
-    ctx.beginPath();
-    let f=true;
-    for(let vce=0;vce<=vceMax;vce+=0.1) {
-      const ic=icSat*(1-Math.exp(-vce/0.3));
-      const x=pad+vce*mx, y=(h-pad)-ic*my;
-      if(f){ctx.moveTo(x,y);f=false;} else ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-  });
-
-  // Swing indicator
-  const swingV=state.amp*state.gain/1000;
+function drawFlowParticles(x1, y1, x2, y2, t) {
+  const dx = x2 - x1; const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if(len===0) return;
+  const count = Math.max(1, Math.floor(len / 35));
   
-  if(state.running) {
-    const phase = t * 0.08 * (state.freq / 500);
-    const instVce = qVce + swingV * Math.sin(phase);
-    const instIc = qIc - (swingV * Math.sin(phase)) * (icMax/vceMax)*1.2;
-    const dx = pad + instVce * mx;
-    const dy = (h-pad) - instIc * my;
-    
-    glow('#0ea5e9', 12);
-    ctx.beginPath(); ctx.arc(dx, dy, 5, 0, Math.PI*2);
-    ctx.fillStyle = '#0ea5e9'; ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-    noGlow();
-  }
-
-  if(swingV < vcc*0.45) {
-    ctx.strokeStyle='rgba(57,255,20,0.3)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
-    ctx.beginPath();
-    ctx.moveTo(pad+(qVce-swingV)*mx, qy);
-    ctx.lineTo(pad+(qVce+swingV)*mx, qy);
-    ctx.stroke(); ctx.setLineDash([]);
-    label('← swing →', pad+(qVce-swingV/2)*mx, qy-12, 'rgba(57,255,20,0.5)', 10);
+  ctx.fillStyle = '#f97316';
+  for(let i=0; i<count; i++) {
+    const progress = ((t * 0.01 + i / count) % 1.0);
+    const px = x1 + dx * progress;
+    const py = y1 + dy * progress;
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
   }
 }
 
-// ─── OSCILLOSCOPE ─────────────────────────────────────────────────────────────
-function drawScope(t) {
-  const w=sc.width, h=sc.height, pad=14;
-  sctx.clearRect(0,0,w,h);
-  // CRT bg
-  sctx.fillStyle='#020702'; sctx.fillRect(0,0,w,h);
-  // Grid
-  sctx.strokeStyle='rgba(30,60,30,0.6)'; sctx.lineWidth=0.5;
-  for(let x=0;x<w;x+=w/8) { sctx.beginPath(); sctx.moveTo(x,0); sctx.lineTo(x,h); sctx.stroke(); }
-  for(let y=0;y<h;y+=h/6) { sctx.beginPath(); sctx.moveTo(0,y); sctx.lineTo(w,y); sctx.stroke(); }
+function drawLoop() {
+  const w = cc.width, h = cc.height;
+  ctx.clearRect(0,0,w,h);
+  
+  const metrics = updateMeasurements();
+  
+  const cx = w/2, cy = h/2;
+  const bx = cx - 200; // battery X
+  const dx = cx;       // diode X
+  const rx = cx + 200; // resistor X
+  const topY = cy - 100;
+  const botY = cy + 100;
 
-  const f=state.freq;
-  const cycles=3;
-  const vout=calcVout();
-  const vin=state.amp/1000;
-  const isClip=vout > state.vcc*0.45;
-
-  // CH1 - input (cyan)
-  sctx.strokeStyle=isClip?'#ca8a04':'#0ea5e9';
-  sctx.lineWidth=1.5;
-  sctx.shadowColor=sctx.strokeStyle; sctx.shadowBlur=4;
-  sctx.beginPath();
-  for(let px=0;px<w;px++) {
-    const phase=(px/w)*cycles*Math.PI*2 + (state.running ? t*0.08*(f/500) : 0);
-    const v=Math.sin(phase);
-    const y=h/4 + v*(h*0.18);
-    if(px===0) sctx.moveTo(px,y); else sctx.lineTo(px,y);
-  }
-  sctx.stroke(); sctx.shadowBlur=0;
-
-  // CH2 - output (orange, inverted for CE)
-  const phaseShift = state.cfg==='CE' ? Math.PI : 0;
-  const voutNorm=Math.min(vout, state.vcc*0.45)/(state.vcc*0.45);
-  sctx.strokeStyle='#ea580c';
-  sctx.lineWidth=1.8;
-  sctx.shadowColor='#ea580c'; sctx.shadowBlur=5;
-  sctx.beginPath();
-  for(let px=0;px<w;px++) {
-    const phase=(px/w)*cycles*Math.PI*2 + (state.running ? t*0.08*(f/500) : 0) + phaseShift;
-    let v=Math.sin(phase)*voutNorm;
-    if(isClip) v=Math.max(-0.95,Math.min(0.95,v*1.3));
-    const y=3*h/4 + v*(h*0.18);
-    if(px===0) sctx.moveTo(px,y); else sctx.lineTo(px,y);
-  }
-  sctx.stroke(); sctx.shadowBlur=0;
-
-  // Labels
-  sctx.font="9px 'Share Tech Mono',monospace";
-  sctx.fillStyle='#0ea5e9'; sctx.fillText('CH1', 4, 12);
-  sctx.fillStyle='#ea580c'; sctx.fillText('CH2', 4, h/2+12);
-
-  // Radar sweep line
-  if(state.running) {
-    const sweepX = (t * 2) % w;
-    sctx.strokeStyle = 'rgba(57,255,20,0.8)';
-    sctx.lineWidth = 2;
-    sctx.shadowColor = '#16a34a'; sctx.shadowBlur = 10;
-    sctx.beginPath(); sctx.moveTo(sweepX, 0); sctx.lineTo(sweepX, h); sctx.stroke();
-    sctx.shadowBlur = 0;
-    
-    const grad = sctx.createLinearGradient(sweepX-40, 0, sweepX, 0);
-    grad.addColorStop(0, 'rgba(57,255,20,0)');
-    grad.addColorStop(1, 'rgba(57,255,20,0.15)');
-    sctx.fillStyle = grad;
-    sctx.fillRect(sweepX - 40, 0, 40, h);
-  }
-}
-
-// ─── CALCULATIONS ─────────────────────────────────────────────────────────────
-function calcIc() {
-  return state.bias * (state.vcc/12);
-}
-function calcVout() {
-  return state.amp/1000 * state.gain;
-}
-function calcPout() {
-  const vout=calcVout();
-  return (vout*vout)/(2*state.rl)*1000; // mW
-}
-function calcTHD() {
-  const vout=calcVout();
-  const clip=state.vcc*0.45;
-  if(vout>clip) return Math.min(30, ((vout-clip)/clip)*100*2).toFixed(1);
-  return (0.1 + vout/clip*1.5).toFixed(2);
-}
-function calcEff() {
-  const pout=calcPout();
-  const psupply=state.vcc*calcIc();
-  return Math.min(78, (pout/psupply/10)*100).toFixed(1);
-}
-
-function updateMetrics() {
-  const vout=calcVout();
-  const vpp=(vout*2).toFixed(2);
-  document.getElementById('m-vout').textContent = vpp;
-  document.getElementById('m-pout').textContent = calcPout().toFixed(0);
-  document.getElementById('m-thd').textContent = calcTHD();
-  document.getElementById('m-eff').textContent = calcEff();
-
-  document.getElementById('sc-in').textContent = (state.amp*2/1000).toFixed(3)+' Vpp';
-  document.getElementById('sc-out').textContent = vpp+' Vpp';
-  document.getElementById('sc-phase').textContent = '180°';
-  document.getElementById('scope-freq').textContent = state.freq<1000?state.freq+' Hz':(state.freq/1000).toFixed(1)+' kHz';
-}
-
-// ─── TOOLTIP ──────────────────────────────────────────────────────────────────
-const tooltip = document.getElementById('tooltip');
-const componentZones = [
-  { label:'R1 = 1MΩ (Gate bias)', fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-180))<16 && my>cy && my<cy+102 },
-  { label:'R2 = 10kΩ (Drain load)', fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-126))<16 && my>cy-92 && my<cy-40 },
-  { label:'R3 = 1kΩ (Source bias)', fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-142))<16 && my>cy+40 && my<cy+92 },
-  { label:'C2 = 10µF (Source bypass)', fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-100))<16 && my>cy+40 && my<cy+86 },
-  { label:'C1 = 10µF (Input coupling)', fn:(cx,cy,mx,my)=>Math.abs(my-cy)<14 && mx>cx-240 && mx<cx-194 },
-  { label:`Q1 = ${state.jfet} (JFET)`, fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-130))<28 && Math.abs(my-cy)<28 },
-  { label:`Q2 = ${state.bjt} (Darlington 1)`, fn:(cx,cy,mx,my)=>Math.abs(mx-(cx-20))<28 && Math.abs(my-(cy-40))<28 },
-  { label:`Q3 = ${state.bjt} (Darlington 2)`, fn:(cx,cy,mx,my)=>Math.abs(mx-(cx+60))<28 && Math.abs(my-(cy-4))<28 },
-  { label:'R4 = 1kΩ (Emitter load)', fn:(cx,cy,mx,my)=>Math.abs(mx-(cx+68))<16 && my>cy+50 && my<cy+102 },
-  { label:'C4 = 100µF (Output coupling)', fn:(cx,cy,mx,my)=>Math.abs(my-(cy+50))<14 && mx>cx+80 && mx<cx+126 },
-  { label:`Speaker = ${state.rl}Ω (Load)`, fn:(cx,cy,mx,my)=>Math.abs(mx-(cx+168))<16 && my>cy+70 && my<cy+122 },
-];
-
-cc.addEventListener('mousemove', e => {
-  const rect=cc.getBoundingClientRect();
-  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
-  const cx=W()*0.5, cy=H()*0.5;
-  const responsiveScale = W() < 850 ? (W() / 850) : 1;
-  const scale = 1.35 * responsiveScale;
-  const offY = 30;
-  // Convert mouse coords back to unscaled canvas coords for hit testing
-  const simX = cx + (mx - cx) / scale;
-  const simY = cy + (my - (cy + offY)) / scale;
-
-  let found=null;
-  for(const z of componentZones) {
-    if(z.fn(cx,cy,simX,simY)) { found=z; break; }
-  }
-  if(found) {
-    tooltip.style.display='block';
-    tooltip.style.left=(mx+14)+'px';
-    tooltip.style.top=(my-10)+'px';
-    tooltip.textContent=found.label;
+  // Draw main wires
+  drawWire(bx, topY, rx, topY);
+  drawWire(bx, botY, rx, botY);
+  drawWire(bx, topY, bx, botY);
+  drawWire(rx, topY, rx, botY);
+  
+  // Power rail labels
+  drawLabel((state.polarity==='correct'?'+':'-') + state.vin.toFixed(1) + 'V POWER RAIL \u2192', bx + 60, topY - 15, 'left', '#0f172a', '700 12px JetBrains Mono');
+  if(metrics.vout > 0) {
+    drawLabel('LOAD RAIL \u2192', dx + 60, topY - 15, 'left', '#10b981', '700 12px JetBrains Mono');
   } else {
-    tooltip.style.display='none';
+    drawLabel('0V (CUT-OFF)', dx + 60, topY - 15, 'left', '#ef4444', '700 12px JetBrains Mono');
   }
-});
-cc.addEventListener('mouseleave', () => { tooltip.style.display='none'; });
 
-// ─── MAIN LOOP ────────────────────────────────────────────────────────────────
-let t=0;
-function loop() {
-  if(state.running) t++;
-  switch(state.view) {
-    case 'circuit': drawCircuit(t); break;
-    case 'bode': drawBode(t); break;
-    case 'loadline': drawLoadLine(t); break;
+  // Draw Current Flow
+  if (metrics.i_load > 0) {
+    drawFlowParticles(bx, topY, dx-45, topY, state.t);
+    drawFlowParticles(dx+45, topY, rx, topY, state.t);
+    drawFlowParticles(rx, topY, rx, cy-32, state.t);
+    drawFlowParticles(rx, cy+32, rx, botY, state.t);
+    drawFlowParticles(rx, botY, bx, botY, state.t);
+    drawFlowParticles(bx, botY, bx, cy+45, state.t);
+    drawFlowParticles(bx, cy-45, bx, topY, state.t);
   }
-  drawScope(t);
-  updateMetrics();
-  requestAnimationFrame(loop);
+
+  // Draw Component Boxes (they will paint over the wires)
+  drawPowerSupply(bx, cy);
+  drawDiodeBox(dx, topY);
+  drawResistorBox(rx, cy);
+
+  // Nodes
+  drawDot(bx, topY); drawDot(rx, topY);
+  drawDot(bx, botY); drawDot(rx, botY);
+  
+  // Ground symbol
+  ctx.beginPath(); ctx.moveTo(rx, botY); ctx.lineTo(rx, botY+20);
+  ctx.moveTo(rx-14, botY+20); ctx.lineTo(rx+14, botY+20);
+  ctx.moveTo(rx-8, botY+25); ctx.lineTo(rx+8, botY+25);
+  ctx.moveTo(rx-4, botY+30); ctx.lineTo(rx+4, botY+30);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  state.t++;
+  requestAnimationFrame(drawLoop);
 }
-loop();
+
+drawLoop();
+
 </script>
 </body>
 </html>
